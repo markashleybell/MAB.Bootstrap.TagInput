@@ -23,11 +23,6 @@ enum Key {
     DOWN_ARROW = 'ArrowDown'
 }
 
-enum KeyNavDirection {
-    UP,
-    DOWN
-}
-
 const EmptyString = '';
 
 const controlKeys = [
@@ -225,38 +220,27 @@ export class TagInput<T> {
                 // If the up or down arrows are hit, select the previous/next item in the suggestion list
                 if (e.key === Key.UP_ARROW || e.key === Key.DOWN_ARROW) {
 
-                    const direction = e.key === Key.DOWN_ARROW ? KeyNavDirection.DOWN : KeyNavDirection.UP;
-
-                    const selectedItem = this.tagInputSuggestionDropdown.querySelector(`.${this.selectedSuggestionClass}`);
-
-                    if (selectedItem) {
-                        // TODO: Filter these based on class
-                        // https://plainjs.com/javascript/traversing/get-siblings-of-an-element-40/
-
-                        // An item is already selected, so select the previous/next sibling
-                        let sibling = direction === KeyNavDirection.DOWN
-                            ? selectedItem.nextElementSibling
-                            : selectedItem.previousElementSibling;
-
-                        // If sibling is null, we've reached the end (or beginning) of the list,
-                        // so skip back around to the first (or last) item
-                        if (!sibling) {
-                            const allSiblings = this.tagInputSuggestionDropdown.querySelectorAll(`.${this.suggestionClass}`);
-                            if (direction === KeyNavDirection.DOWN) {
-                                sibling = allSiblings[0];
-                            } else {
-                                sibling = allSiblings[allSiblings.length - 1];
-                            }
-                        }
-
-                        selectedItem.classList.remove(this.selectedSuggestionClass);
-                        sibling.classList.add(this.selectedSuggestionClass);
-                        this.tagInputTextInput.value = sibling.getAttribute('data-label');
-                    } else if (direction === KeyNavDirection.DOWN) {
-                        const firstElement = this.tagInputSuggestionDropdown.firstChild as HTMLElement;
-                        firstElement.classList.add(this.selectedSuggestionClass);
-                        this.tagInputTextInput.value = firstElement.getAttribute('data-label');
+                    if (this.tagInputSuggestionDropdown.classList.contains(this.suggestionDropdownHiddenClass)) {
+                        return;
                     }
+
+                    // Custom templates can wrap suggestions or insert separators between them.
+                    const items = Array.from(this.tagInputSuggestionDropdown.querySelectorAll(
+                        `.${this.suggestionClass}[data-label]`
+                    ));
+                    const current = items.findIndex(item => item.classList.contains(this.selectedSuggestionClass));
+                    const down = e.key === Key.DOWN_ARROW;
+
+                    if (!items.length || (current === -1 && !down)) {
+                        return;
+                    }
+
+                    const next = items[(current + (down ? 1 : -1) + items.length) % items.length];
+                    if (current !== -1) {
+                        items[current].classList.remove(this.selectedSuggestionClass);
+                    }
+                    next.classList.add(this.selectedSuggestionClass);
+                    this.tagInputTextInput.value = next.getAttribute('data-label');
                 } else if (this.validTagCharacters.includes(e.key)) {
                     const inputValue = this.getTextInputValue(this.allowUpperCase);
 
